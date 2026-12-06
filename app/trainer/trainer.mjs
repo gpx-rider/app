@@ -50,6 +50,10 @@ const trainer = {
   gradeWriteInFlight: false,
 };
 
+// The previously connected device, kept only long enough to tear its GATT
+// connection down when a new trainer is connected. Never persisted.
+let previousDevice = null;
+
 let callbacks = {
   onTelemetry: () => {},
   onStatus: () => {},
@@ -97,7 +101,13 @@ export async function connectTrainer() {
 
 export async function reconnectSavedTrainer() {
   const savedTrainer = readJson(TRAINER_STORAGE_KEY);
-  if (!savedTrainer || !navigator.bluetooth?.getDevices) return;
+  if (!savedTrainer) return;
+  if (!navigator.bluetooth?.getDevices) {
+    // Auto-reconnect needs the Web Bluetooth getDevices() API. Without it the
+    // saved trainer cannot be found, so say why instead of failing silently.
+    callbacks.onMessage("Auto-reconnect needs this browser's Web Bluetooth device API (getDevices). Enable it (Chrome: chrome://flags/#enable-web-bluetooth-new-permissions-backend) or pick the trainer again.");
+    return;
+  }
 
   try {
     callbacks.onStatus("Reconnecting");
@@ -121,6 +131,33 @@ export async function reconnectSavedTrainer() {
 }
 
 async function connectTrainerDevice(device) {
+  // Warn when the trainer being connected differs from the saved one, so a
+  // silent swap of the connection target (e.g. two Neo units in range) is
+  // visible to the user instead of quietly overwriting the saved record.
+  const savedTrainer = readJson(TRAINER_STORAGE_KEY);
+  if (savedTrainer && (savedTrainer.id || savedTrainer.name)) {
+    const sameIdentity = (savedTrainer.id && savedTrainer.id === device.id) ||
+      (savedTrainer.name && savedTrainer.name === device.name);
+    if (!sameIdentity) {
+      callbacks.onMessage(`Connecting ${device.name || "trainer"} instead of saved ${savedTrainer.name || savedTrainer.id}.`);
+    }
+  }
+
+  // Tear down the previous connection before taking a new one: without this the
+  // old device's GATT connection and gattserverdisconnected listener stay live,
+  // and its telemetry bleeds into the same state object (readings flip between
+  // devices when two trainers are in range).
+  if (previousDevice && previousDevice !== device) {
+    previousDevice.removeEventListener("gattserverdisconnected", handleTrainerDisconnected);
+    try {
+      await previousDevice.gatt?.disconnect?.();
+    } catch {
+      // Some browsers throw if already disconnected; the listener removal above
+      // is what keeps its telemetry out of the new connection.
+    }
+  }
+  previousDevice = device;
+
   resetTrainerConnection();
   device.addEventListener("gattserverdisconnected", handleTrainerDisconnected);
 
@@ -187,6 +224,7 @@ function resetTrainerConnection() {
 }
 
 function handleTrainerDisconnected() {
+  previousDevice = null;
   resetTrainerConnection();
   callbacks.onTelemetry(null);
   callbacks.onStatus("Disconnected");
