@@ -86,6 +86,9 @@ function initMinimap() {
 
 async function initGooglePhotorealistic3DMap() {
   state.maps3d = await google.maps.importLibrary("maps3d");
+  // AdvancedMarkerElement (the minimap rider marker) lives in the marker
+  // library, which must be imported before it is available on google.maps.
+  await google.maps.importLibrary("marker");
   const { Map3DElement, MapMode } = state.maps3d;
   if (!Map3DElement) throw new Error("Map3DElement is not available.");
 
