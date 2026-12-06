@@ -34,7 +34,7 @@ function loadGoogleMaps(apiKey) {
       return;
     }
     const script = document.createElement("script");
-    script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&v=beta`;
+    script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&v=beta&loading=async`;
     script.async = true;
     script.defer = true;
     script.onload = resolve;
@@ -212,7 +212,7 @@ class HeroReplay {
         center: { lat: s0.lat, lng: s0.lng, altitude: s0.ele },
         range: 650, tilt: 62, heading: this.headingAt(0),
         mode: MapMode ? MapMode.SATELLITE : undefined,
-        defaultUIDisabled: true,
+        defaultUIHidden: true,
       });
       const mount = this.$("gpxr-map");
       if (mount) mount.appendChild(this.map);
