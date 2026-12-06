@@ -45,6 +45,22 @@ export const BEACON_COLOR_PATTERN = /^#[0-9a-f]{6}$/i;
 // and the Polyline3DElement fallback for browsers without Model3DElement.
 const RIDER_DOT_COLOR = "#f6a52c";
 const RIDER_DOT_RING_WIDTH_PIXELS = 8;
+
+// The minimap rider marker's content: a solid amber center with a paler amber
+// ring, mirroring the brand "GPX Rider" logo dot. AdvancedMarkerElement has no
+// `icon` option, so the dot is a small HTML element rather than an SVG icon.
+function buildMinimapDotElement() {
+  const el = document.createElement("div");
+  const size = 10; // px diameter of the solid center
+  el.style.width = `${size}px`;
+  el.style.height = `${size}px`;
+  el.style.borderRadius = "50%";
+  el.style.background = RIDER_DOT_COLOR;
+  el.style.boxShadow = `0 0 0 ${RIDER_DOT_RING_WIDTH_PIXELS / 2}px rgba(246, 165, 44, 0.35)`;
+  el.style.pointerEvents = "none";
+  return el;
+}
+
 // Resolved against the app/ root (one level up from this module), not a path
 // relative to the page, so the model loads correctly regardless of what path
 // GPX Rider is served from (a local checkout, a fork's Pages URL with a
@@ -85,21 +101,14 @@ export function renderMinimapRoute() {
   state.minimapMap.fitBounds(bounds, 18);
 
   if (!state.minimapMarker) {
-    state.minimapMarker = new google.maps.Marker({
+    // AdvancedMarkerElement replaces the deprecated google.maps.Marker. It has
+    // no `icon` option, so the amber brand dot + translucent ring is rendered
+    // as a custom HTML element supplied via `content`.
+    state.minimapMarker = new google.maps.marker.AdvancedMarkerElement({
       map: state.minimapMap,
-      clickable: false,
+      position: state.route[0],
       zIndex: 10,
-      // Amber brand dot with a translucent amber ring, matching the 3D
-      // rider marker and the "GPX Rider" logo dot.
-      icon: {
-        path: google.maps.SymbolPath.CIRCLE,
-        scale: 5,
-        fillColor: RIDER_DOT_COLOR,
-        fillOpacity: 1,
-        strokeColor: RIDER_DOT_COLOR,
-        strokeOpacity: 0.35,
-        strokeWeight: 6,
-      },
+      content: buildMinimapDotElement(),
     });
   }
 
