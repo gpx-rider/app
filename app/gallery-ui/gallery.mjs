@@ -366,7 +366,7 @@ function renderCard3dPreview(card, route, maps3d, getMapLabelsEnabled) {
     roll: camera.roll ?? 0,
     fov: camera.fov ?? DEFAULT_MAP_FOV_DEGREES,
     mode: getMapLabelsEnabled?.() ? MapMode?.HYBRID : MapMode?.SATELLITE,
-    defaultUIDisabled: true,
+    defaultUIHidden: true,
   });
   card.previewMount.replaceChildren(map);
   card.map3d = map;

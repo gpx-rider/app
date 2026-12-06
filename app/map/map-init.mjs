@@ -111,7 +111,7 @@ async function initGooglePhotorealistic3DMap() {
     // the view stays clean for riding and screenshots. Never touch
     // googleLogoDisabled/legalNoticesDisabled — attribution must stay
     // visible under the Google Maps ToS.
-    defaultUIDisabled: true,
+    defaultUIHidden: true,
   });
   mapEl.append(state.map);
   bindManualCameraCapture();
@@ -124,11 +124,13 @@ function loadGoogleMaps(apiKey) {
       return;
     }
 
+    // loading=async delivers the API through the callback parameter, not by
+    // populating window.google.maps synchronously when the script fires onload.
+    window.__gpxRiderMapsReady = resolve;
     const script = document.createElement("script");
-    script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&v=beta`;
+    script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&v=beta&loading=async&callback=__gpxRiderMapsReady`;
     script.async = true;
     script.defer = true;
-    script.onload = resolve;
     script.onerror = () => reject(new Error("Could not load the Google Maps JavaScript API."));
     document.head.append(script);
   });
